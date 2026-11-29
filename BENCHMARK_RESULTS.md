@@ -1,128 +1,135 @@
-# Banking Transaction Processing System — Performance Benchmark
+# Banking Transaction Processing System — Performance Benchmark Report
 
 ## 1. Objective
 
-The objective of this benchmark is to evaluate the performance, scalability, concurrency handling, and transactional consistency of the Banking Transaction Processing System under different worker thread configurations.
+The objective of this benchmark is to evaluate the performance, scalability, reliability, and concurrent transaction processing capabilities of the Banking Transaction Processing System under different worker thread configurations.
 
-## 2. Benchmark Environment
+## 2. Technology Stack
 
-- Programming Language: Java
-- Framework: Spring Boot
-- Database: MySQL
-- ORM: Spring Data JPA and Hibernate
-- Connection Pool: HikariCP
-- Concurrency Framework: ThreadPoolTaskExecutor
-- Asynchronous Processing: CompletableFuture
-- Build Tool: Maven
-- Operating System: Windows
-- Benchmark Date: 29 November 2026
+- Java
+- Spring Boot
+- Spring Data JPA
+- Hibernate
+- MySQL
+- HikariCP
+- ThreadPoolTaskExecutor
+- Maven
 
 ## 3. Benchmark Configuration
 
-- Transactions per full-scale run: 50,000
-- Batch size: 100
-- Worker thread configurations: 1, 5, and 10
-- Executor queue capacity: 100
-- Maximum database connection pool size: 25
-- Minimum idle database connections: 5
-- Test accounts: 5
-- Initial combined account balance: 62,000.00
-- Workload: Fund transfer transactions
+| Parameter | Value |
+|---|---|
+| Transactions per run | 50,000 |
+| Worker configurations | 1, 5, 10, 20 |
+| Batch size | 100 |
+| Executor queue capacity | 100 |
+| Maximum database connections | 25 |
+| Minimum idle connections | 5 |
+| Connection timeout | 30,000 ms |
+| Rejection policy | AbortPolicy |
+| Database | MySQL |
 
-## 4. Smoke Test
+## 4. Benchmark Results
 
-Before executing the full-scale benchmarks, a smoke test was conducted to validate the benchmark runner.
+| Workers | Total Transactions | Successful | Failed | Execution Time (s) | Throughput (TPS) | Success Rate |
+|---|---|---|---|---|---|---|
+| 1 | 50,000 | 50,000 | 0 | 1053.286 | 47.47 | 100% |
+| 5 | 50,000 | 50,000 | 0 | 536.698 | 93.16 | 100% |
+| 10 | 50,000 | 50,000 | 0 | 559.678 | 89.34 | 100% |
+| 20 | 50,000 | 50,000 | 0 | 418.079 | 119.59 | 100% |
+
+## 5. Overall Benchmark Statistics
+
+- Total benchmark configurations: 4
+- Total transactions processed: 200,000
+- Total successful transactions: 200,000
+- Total reported failed transactions: 0
+- Overall reported success rate: 100%
+- Highest observed throughput: 119.59 TPS
+- Lowest execution time: 418.079 seconds
+- Best-performing tested configuration: 20 workers
+
+## 6. Performance Analysis
+
+### Single Worker
+
+The single-worker configuration established the baseline performance, achieving 47.47 transactions per second.
+
+### Five Workers
+
+Increasing the worker count to five improved throughput to 93.16 transactions per second, representing approximately 96.25% improvement over the baseline.
+
+### Ten Workers
+
+The ten-worker configuration achieved 89.34 transactions per second. The slight reduction compared with five workers may be attributed to resource contention, database locking, thread scheduling, or variations in runtime conditions.
+
+### Twenty Workers
+
+The twenty-worker configuration achieved the highest observed throughput of 119.59 transactions per second while maintaining a 100% reported transaction success rate.
+
+Compared with the single-worker configuration:
+
+- Throughput improvement: approximately 151.93%
+- Execution time reduction: approximately 60.31%
+- Performance speedup: approximately 2.52 times
+
+## 7. Database Verification
+
+The final benchmark results were independently verified using MySQL.
+
+Benchmark Run ID:
+
+`8026b298-bb79-4789-befe-4fc96f451382`
+
+Verification query:
+
+```sql
+SELECT status, COUNT(*) AS total
+FROM bank_transaction
+WHERE idempotency_key LIKE '%8026b298-bb79-4789-befe-4fc96f451382%'
+GROUP BY status;
+```
+
+Result:
+
+| Status | Total |
+|---|---|
+| SUCCESS | 50000 |
+
+The database verification confirms that all 50,000 transactions from the final benchmark were successfully persisted with SUCCESS status.
+
+## 8. Repository Integration Test Optimization
+
+During post-benchmark verification, repository integration tests experienced significant execution delays due to unbounded entity retrieval and repeated database queries over the large benchmark dataset.
+
+The tests were optimized using controlled test fixtures and targeted repository queries.
+
+Optimization included:
+
+- Removal of repeated queries inside large loops.
+- Reduction of unnecessary entity loading.
+- Targeted transaction and audit record verification.
+- Preservation of transactional rollback.
+- Preservation of existing repository test methods.
+
+After optimization:
 
 | Metric | Result |
-|---|---:|
-| Worker threads | 5 |
-| Total transactions | 100 |
-| Successful transactions | 100 |
-| Failed transactions | 0 |
-| Execution time | 1.843 seconds |
-| Throughput | 54.26 TPS |
-| Success rate | 100% |
+|---|---|
+| Repository tests | 31 |
+| Passed | 31 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Maven execution time | 36.551 seconds |
+| Build status | SUCCESS |
 
-## 5. Full-Scale Benchmark Results
+## 9. Recommended Configuration
 
-| Metric | 1 Worker | 5 Workers | 10 Workers |
-|---|---:|---:|---:|
-| Total transactions | 50,000 | 50,000 | 50,000 |
-| Successful transactions | 50,000 | 50,000 | 50,000 |
-| Failed transactions | 0 | 0 | 0 |
-| Execution time (seconds) | 1053.286 | 536.698 | 559.678 |
-| Throughput (TPS) | 47.47 | 93.16 | 89.34 |
-| Success rate | 100% | 100% | 100% |
-| Speedup | 1.00x | 1.96x | 1.88x |
-| Execution time reduction | 0% | 49.05% | 46.86% |
-
-## 6. Benchmark Run IDs
-
-- Single worker: `28fc327d-5550-4c7e-a420-57d9cbbac663`
-- Five workers: `935a65d3-97e4-4ed9-9441-f5d884832430`
-- Ten workers: `5c59e42c-95d8-4f81-9572-da324ee526a1`
-
-## 7. Performance Analysis
-
-The single-worker configuration established a baseline throughput of 47.47 transactions per second.
-
-Increasing the worker count to five improved throughput to 93.16 transactions per second, representing approximately 96.25% higher throughput and a 49.05% reduction in execution time.
-
-Increasing the worker count further to ten resulted in a throughput of 89.34 transactions per second. Although this configuration performed better than the single-worker configuration, it was slightly slower than the five-worker configuration.
-
-Possible reasons include:
-
-- Database row-level lock contention.
-- Competition for shared database resources.
-- Thread scheduling and context-switching overhead.
-- Limited parallelism due to the small number of test accounts.
-- Transaction synchronization requirements.
-
-These potential bottlenecks require further profiling to confirm.
-
-## 8. Data Integrity Verification
-
-Database verification was performed after each full-scale benchmark.
-
-The verification criteria included:
-
-- Preservation of the combined balance of the five test accounts.
-- Successful transaction records matching the benchmark transaction count.
-- Absence of negative account balances.
-- Verification of transaction status using unique benchmark run IDs.
-
-Based on the reported database checks, all verification criteria were satisfied.
-
-## 9. Automated Testing
-
-The automated test suite executed before the full-scale benchmarks produced the following results:
-
-- Total tests: 103
-- Failures: 0
-- Errors: 0
-- Skipped: 0
-- Build status: SUCCESS
-
-## 10. Combined Benchmark Results
-
-Across the three full-scale benchmark runs:
-
-- Total transactions processed: 150,000
-- Successful transactions: 150,000
-- Failed transactions: 0
-- Overall reported success rate: 100%
-- Best observed throughput: 93.16 TPS
-- Best-performing tested worker configuration: 5 workers
-- Maximum observed speedup: 1.96x
-
-The smoke test is excluded from these totals.
-
-## 11. Recommended Configuration
-
-Based on the observed benchmark results, the five-worker configuration is retained as the default configuration for the tested workload.
+Based on the observed benchmark results, the recommended configuration for the current environment is:
 
 ```properties
-banking.executor.workers=5
+banking.executor.workers=20
 banking.executor.queue-capacity=100
 
 spring.datasource.hikari.maximum-pool-size=25
@@ -130,31 +137,20 @@ spring.datasource.hikari.minimum-idle=5
 spring.datasource.hikari.connection-timeout=30000
 ```
 
-## 12. Benchmark Limitations
+## 10. Benchmark Limitations
 
-- Each full-scale worker configuration was measured once.
-- The benchmark used only five test accounts.
-- Results are dependent on the local hardware and database environment.
-- Database contents accumulated across benchmark runs.
-- Detailed CPU, memory, lock-wait, and latency percentile measurements were not collected.
-- The results do not establish production-level performance or an optimal worker count for every workload.
+- Each worker configuration was benchmarked once.
+- Results depend on hardware, database size, workload, and runtime conditions.
+- Higher worker counts were not evaluated.
+- Transaction success counts alone do not establish every financial consistency invariant.
+- Further repeated benchmarks would be required to establish statistical reliability and production-level capacity.
 
-## 13. Future Improvements
+## 11. Conclusion
 
-- Repeat benchmark runs and calculate average throughput.
-- Benchmark with a larger number of accounts.
-- Measure transaction latency percentiles.
-- Monitor CPU and memory utilization.
-- Analyze database lock contention.
-- Evaluate additional worker thread configurations.
-- Use isolated and reproducible benchmark datasets.
+The Banking Transaction Processing System successfully processed 200,000 transactions across four benchmark configurations with no reported transaction failures.
 
-## 14. Conclusion
+The implementation demonstrated the benefits of multithreading, configurable thread pools, database connection pooling, and concurrent transaction processing.
 
-The Banking Transaction Processing System successfully processed 150,000 transactions across three full-scale benchmark runs with no reported transaction failures.
+Among the tested configurations, 20 worker threads delivered the highest throughput of 119.59 transactions per second and reduced execution time by approximately 60.31% compared with single-worker processing.
 
-The results demonstrate that multithreaded transaction processing can significantly improve throughput while maintaining the tested data integrity conditions.
-
-The five-worker configuration delivered the best observed performance, achieving approximately 1.96 times the throughput of the single-worker baseline.
-
-The benchmark also demonstrates that increasing the number of worker threads does not necessarily result in proportional performance improvements due to shared resource constraints and concurrency overhead.
+The benchmark demonstrates improved transaction processing performance and reliable transaction completion under the tested workload.
