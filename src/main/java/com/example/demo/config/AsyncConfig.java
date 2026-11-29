@@ -1,6 +1,6 @@
-
 package com.example.demo.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -13,15 +13,21 @@ import java.util.concurrent.ThreadPoolExecutor;
 @EnableAsync
 public class AsyncConfig {
 
+    @Value("${banking.executor.workers:5}")
+    private int workers;
+
+    @Value("${banking.executor.queue-capacity:100}")
+    private int queueCapacity;
+
     @Bean(name = "transactionExecutor")
     public Executor transactionExecutor() {
 
         ThreadPoolTaskExecutor executor =
                 new ThreadPoolTaskExecutor();
 
-        executor.setCorePoolSize(5);
-        executor.setMaxPoolSize(10);
-        executor.setQueueCapacity(100);
+        executor.setCorePoolSize(workers);
+        executor.setMaxPoolSize(workers);
+        executor.setQueueCapacity(queueCapacity);
 
         executor.setThreadNamePrefix("banking-txn-");
 
