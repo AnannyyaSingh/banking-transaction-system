@@ -71,6 +71,10 @@ class RepositoryIntegrationTest {
         return bankTransactionRepository.saveAndFlush(transaction);
     }
 
+    private BankTransaction deposit;
+    private BankTransaction withdrawal;
+    private BankTransaction transfer;
+
     @BeforeEach
     void setUpTestData() {
 
@@ -83,21 +87,21 @@ class RepositoryIntegrationTest {
         Account account2 = accounts.get(1);
 
         // Sample deposit
-        createTestTransaction(
+        deposit = createTestTransaction(
                 "DEPOSIT",
                 null,
                 account1,
                 new BigDecimal("500.00"));
 
         // Sample withdrawal
-        createTestTransaction(
+        withdrawal = createTestTransaction(
                 "WITHDRAWAL",
                 account1,
                 null,
                 new BigDecimal("200.00"));
 
         // Sample transfer
-        createTestTransaction(
+        transfer = createTestTransaction(
                 "TRANSFER",
                 account1,
                 account2,
@@ -197,58 +201,30 @@ class RepositoryIntegrationTest {
 
     @Test
     void testBankTransactionRepository() {
-
-        List<BankTransaction> transactions =
-                bankTransactionRepository.findAll();
-
-        assertEquals(bankTransactionRepository.count(),
-                transactions.size());
-
-        System.out.println("\n===== TRANSACTIONS =====");
-        System.out.println("Total transactions: "
-                + transactions.size());
-
-        for (BankTransaction transaction : transactions) {
-
-            System.out.println(
-                    "Transaction ID: "
-                    + transaction.getTransactionId()
-                    + " | Type: "
-                    + transaction.getTransactionType()
-                    + " | Amount: "
-                    + transaction.getAmount()
-                    + " | Status: "
-                    + transaction.getStatus()
-            );
-        }
+        Long id = deposit.getTransactionId();
+        entityManager.clear();
+        BankTransaction found = bankTransactionRepository.findById(id).orElseThrow();
+        assertEquals(id, found.getTransactionId());
+        assertEquals("DEPOSIT", found.getTransactionType());
+        assertTrue(bankTransactionRepository.count() >= 3);
+        System.out.println("Transaction repository: PASSED");
     }
 
     @Test
     void testFailedTransactionRepository() {
-
-        List<FailedTransaction> failures =
-                failedTransactionRepository.findAll();
-
-        assertEquals(failedTransactionRepository.count(),
-                failures.size());
-
-        System.out.println("\n===== FAILED TRANSACTIONS =====");
-        System.out.println("Total failed transactions: "
-                + failures.size());
+        Long id = createTestFailure(createFailedFixture()).getFailedId();
+        entityManager.clear();
+        assertEquals(id, failedTransactionRepository.findById(id).orElseThrow().getFailedId());
+        assertTrue(failedTransactionRepository.count() >= 1);
     }
 
     @Test
     void testTransactionAuditRepository() {
-
-        List<TransactionAudit> audits =
-                transactionAuditRepository.findAll();
-
-        assertEquals(transactionAuditRepository.count(),
-                audits.size());
-
-        System.out.println("\n===== TRANSACTION AUDITS =====");
-        System.out.println("Total audit records: "
-                + audits.size());
+        Long id = createTestAudit(deposit, "TRANSACTION_CREATED", null,
+                "PENDING", "Temporary audit").getAuditId();
+        entityManager.clear();
+        assertEquals(id, transactionAuditRepository.findById(id).orElseThrow().getAuditId());
+        assertTrue(transactionAuditRepository.count() >= 1);
     }
     @Test
     void testFindCustomerByEmail() {
@@ -364,14 +340,7 @@ class RepositoryIntegrationTest {
     @Test
     void testFindByIdempotencyKey() {
 
-        List<BankTransaction> transactions =
-                bankTransactionRepository.findAll();
-
-        assertFalse(transactions.isEmpty(),
-                "Sample transactions are required");
-
-        BankTransaction existingTransaction =
-                transactions.get(0);
+        BankTransaction existingTransaction = deposit;
 
         BankTransaction foundTransaction =
                 bankTransactionRepository
@@ -390,7 +359,7 @@ class RepositoryIntegrationTest {
     void testExistsByIdempotencyKey() {
 
         BankTransaction transaction =
-                bankTransactionRepository.findAll().get(0);
+                deposit;
 
         assertTrue(
                 bankTransactionRepository.existsByIdempotencyKey(
@@ -419,7 +388,7 @@ class RepositoryIntegrationTest {
     void testFindTransactionsByStatus() {
 
         BankTransaction existingTransaction =
-                bankTransactionRepository.findAll().get(0);
+                deposit;
 
         String status = existingTransaction.getStatus();
 
@@ -427,6 +396,7 @@ class RepositoryIntegrationTest {
                 bankTransactionRepository.findByStatus(status);
 
         assertFalse(transactions.isEmpty());
+        assertTrue(transactions.stream().anyMatch(t -> deposit.getTransactionId().equals(t.getTransactionId())));
 
         for (BankTransaction transaction : transactions) {
 
@@ -440,7 +410,7 @@ class RepositoryIntegrationTest {
     void testFindByTransactionType() {
 
         BankTransaction existingTransaction =
-                bankTransactionRepository.findAll().get(0);
+                deposit;
 
         String type = existingTransaction.getTransactionType();
 
@@ -448,6 +418,7 @@ class RepositoryIntegrationTest {
                 bankTransactionRepository.findByTransactionType(type);
 
         assertFalse(transactions.isEmpty());
+        assertTrue(transactions.stream().anyMatch(t -> deposit.getTransactionId().equals(t.getTransactionId())));
 
         for (BankTransaction transaction : transactions) {
 
@@ -459,128 +430,48 @@ class RepositoryIntegrationTest {
 
     @Test
     void testFindBySourceAccount() {
-
-        List<BankTransaction> allTransactions =
-                bankTransactionRepository.findAll();
-
-        for (Account account : accountRepository.findAll()) {
-
-            Long accountId = account.getAccountId();
-
-            long expectedCount = allTransactions.stream()
-                    .filter(t -> t.getSourceAccount() != null)
-                    .filter(t -> accountId.equals(
-                    t.getSourceAccount().getAccountId()))
-                    .count();
-
-            List<BankTransaction> transactions =
-                    bankTransactionRepository
-                    .findBySourceAccount_AccountId(accountId);
-
-            assertEquals(expectedCount, transactions.size());
-
-            for (BankTransaction transaction : transactions) {
-
-                assertEquals(accountId,
-                        transaction.getSourceAccount().getAccountId());
-            }
+        Long accountId = withdrawal.getSourceAccount().getAccountId();
+        Long expectedId = withdrawal.getTransactionId();
+        entityManager.clear();
+        List<BankTransaction> transactions = bankTransactionRepository.findBySourceAccount_AccountId(accountId);
+        assertTrue(transactions.stream().anyMatch(t -> expectedId.equals(t.getTransactionId())));
+        for (BankTransaction transaction : transactions) {
+            assertEquals(accountId, transaction.getSourceAccount().getAccountId());
         }
-
-        System.out.println("Source account query: PASSED");
     }
 
     @Test
     void testFindByDestinationAccount() {
-
-        List<BankTransaction> allTransactions =
-                bankTransactionRepository.findAll();
-
-        for (Account account : accountRepository.findAll()) {
-
-            Long accountId = account.getAccountId();
-
-            long expectedCount = allTransactions.stream()
-                    .filter(t -> t.getDestinationAccount() != null)
-                    .filter(t -> accountId.equals(
-                    t.getDestinationAccount().getAccountId()))
-                    .count();
-
-            List<BankTransaction> transactions =
-                    bankTransactionRepository
-                    .findByDestinationAccount_AccountId(accountId);
-
-            assertEquals(expectedCount, transactions.size());
-
-            for (BankTransaction transaction : transactions) {
-
-                assertEquals(accountId,
-                        transaction.getDestinationAccount().getAccountId());
-            }
+        Long accountId = deposit.getDestinationAccount().getAccountId();
+        Long expectedId = deposit.getTransactionId();
+        entityManager.clear();
+        List<BankTransaction> transactions = bankTransactionRepository.findByDestinationAccount_AccountId(accountId);
+        assertTrue(transactions.stream().anyMatch(t -> expectedId.equals(t.getTransactionId())));
+        for (BankTransaction transaction : transactions) {
+            assertEquals(accountId, transaction.getDestinationAccount().getAccountId());
         }
-
-        System.out.println("Destination account query: PASSED");
     }
 
     @Test
     void testFindByFailureReason() {
-
-        List<FailedTransaction> failures =
-                failedTransactionRepository.findAll();
-
-        for (FailedTransaction failure : failures) {
-
-            String reason = failure.getFailureReason();
-
-            List<FailedTransaction> matchingFailures =
-                    failedTransactionRepository
-                    .findByFailureReason(reason);
-
-            assertFalse(matchingFailures.isEmpty());
-
-            for (FailedTransaction matching : matchingFailures) {
-
-                assertEquals(reason, matching.getFailureReason());
-            }
-        }
-
-        assertTrue(failedTransactionRepository
-                .findByFailureReason("NON_EXISTENT_TEST_REASON")
-                .isEmpty());
-
-        System.out.println("Failure reason query: PASSED");
+        Long id = createTestFailure(createFailedFixture()).getFailedId();
+        entityManager.clear();
+        List<FailedTransaction> failures = failedTransactionRepository.findByFailureReason("INSUFFICIENT_BALANCE");
+        assertTrue(failures.stream().anyMatch(f -> id.equals(f.getFailedId())));
+        assertTrue(failures.stream().allMatch(f -> "INSUFFICIENT_BALANCE".equals(f.getFailureReason())));
+        assertTrue(failedTransactionRepository.findByFailureReason("NON_EXISTENT_TEST_REASON").isEmpty());
     }
 
     @Test
     void testFindFailuresByTransactionId() {
-
-        List<FailedTransaction> allFailures =
-                failedTransactionRepository.findAll();
-
-        for (BankTransaction transaction :
-        bankTransactionRepository.findAll()) {
-
-            Long transactionId = transaction.getTransactionId();
-
-            long expectedCount = allFailures.stream()
-                    .filter(f -> f.getTransaction() != null)
-                    .filter(f -> transactionId.equals(
-                    f.getTransaction().getTransactionId()))
-                    .count();
-
-            List<FailedTransaction> failures =
-                    failedTransactionRepository
-                    .findByTransaction_TransactionId(transactionId);
-
-            assertEquals(expectedCount, failures.size());
-
-            for (FailedTransaction failure : failures) {
-
-                assertEquals(transactionId,
-                        failure.getTransaction().getTransactionId());
-            }
-        }
-
-        System.out.println("Failed transaction relationship: PASSED");
+        BankTransaction transaction = createFailedFixture();
+        Long transactionId = transaction.getTransactionId();
+        Long id = createTestFailure(transaction).getFailedId();
+        entityManager.clear();
+        List<FailedTransaction> failures = failedTransactionRepository.findByTransaction_TransactionId(transactionId);
+        assertEquals(1, failures.size());
+        assertEquals(id, failures.get(0).getFailedId());
+        assertEquals(transactionId, failures.get(0).getTransaction().getTransactionId());
     }
 
     @Test
@@ -597,64 +488,23 @@ class RepositoryIntegrationTest {
 
     @Test
     void testFindAuditsByTransactionId() {
-
-        List<TransactionAudit> allAudits =
-                transactionAuditRepository.findAll();
-
-        for (BankTransaction transaction :
-        bankTransactionRepository.findAll()) {
-
-            Long transactionId = transaction.getTransactionId();
-
-            long expectedCount = allAudits.stream()
-                    .filter(a -> a.getTransaction() != null)
-                    .filter(a -> transactionId.equals(
-                    a.getTransaction().getTransactionId()))
-                    .count();
-
-            List<TransactionAudit> audits =
-                    transactionAuditRepository
-                    .findByTransaction_TransactionIdOrderByCreatedAtAscAuditIdAsc(
-                    transactionId);
-
-            assertEquals(expectedCount, audits.size());
-
-            for (TransactionAudit audit : audits) {
-
-                assertEquals(transactionId,
-                        audit.getTransaction().getTransactionId());
-            }
-        }
-
-        System.out.println("Transaction audit relationship: PASSED");
+        Long transactionId = deposit.getTransactionId();
+        Long id = createTestAudit(deposit, "TRANSACTION_CREATED", null, "PENDING", "Temporary audit").getAuditId();
+        entityManager.clear();
+        List<TransactionAudit> audits = transactionAuditRepository.findByTransaction_TransactionIdOrderByCreatedAtAscAuditIdAsc(transactionId);
+        assertEquals(1, audits.size());
+        assertEquals(id, audits.get(0).getAuditId());
+        assertEquals(transactionId, audits.get(0).getTransaction().getTransactionId());
     }
 
     @Test
     void testFindByEventType() {
-
-        List<TransactionAudit> audits =
-                transactionAuditRepository.findAll();
-
-        for (TransactionAudit audit : audits) {
-
-            String eventType = audit.getEventType();
-
-            List<TransactionAudit> matchingAudits =
-                    transactionAuditRepository.findByEventType(eventType);
-
-            assertFalse(matchingAudits.isEmpty());
-
-            for (TransactionAudit matching : matchingAudits) {
-
-                assertEquals(eventType, matching.getEventType());
-            }
-        }
-
-        assertTrue(transactionAuditRepository
-                .findByEventType("NON_EXISTENT_TEST_EVENT")
-                .isEmpty());
-
-        System.out.println("Audit event type query: PASSED");
+        Long id = createTestAudit(deposit, "VALIDATION_COMPLETED", "PENDING", "PENDING", "Temporary validation").getAuditId();
+        entityManager.clear();
+        List<TransactionAudit> audits = transactionAuditRepository.findByEventType("VALIDATION_COMPLETED");
+        assertTrue(audits.stream().anyMatch(a -> id.equals(a.getAuditId())));
+        assertTrue(audits.stream().allMatch(a -> "VALIDATION_COMPLETED".equals(a.getEventType())));
+        assertTrue(transactionAuditRepository.findByEventType("NON_EXISTENT_TEST_EVENT").isEmpty());
     }
 
     @Test
