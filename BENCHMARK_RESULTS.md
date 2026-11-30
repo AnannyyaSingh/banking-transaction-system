@@ -154,3 +154,116 @@ The implementation demonstrated the benefits of multithreading, configurable thr
 Among the tested configurations, 20 worker threads delivered the highest throughput of 119.59 transactions per second and reduced execution time by approximately 60.31% compared with single-worker processing.
 
 The benchmark demonstrates improved transaction processing performance and reliable transaction completion under the tested workload.
+
+## 12. Comprehensive Post-Benchmark Database Verification
+
+Additional database verification was performed on 30 November 2026 using MySQL Workbench to validate all benchmark runs.
+
+### Workload Characteristics
+
+- Transaction type: Fund transfer
+- Amount per transaction: 1.00
+- Source and destination accounts: Five existing accounts with IDs 1–5
+- Transfer pattern: Circular account-to-account transfers
+- Batch size: 100 transactions
+- Unique idempotency keys generated for each transaction
+- Prerequisites: All five accounts must exist, be active, and have sufficient balances.
+
+### Database Verification Results
+
+| Verification Metric | Result |
+|---|---:|
+| Full benchmark runs | 4 |
+| Small benchmark runs | 1 |
+| Transactions across full benchmark runs | 200,000 |
+| Additional small benchmark transactions | 100 |
+| Total persisted benchmark transactions | 200,100 |
+| Successful benchmark transactions | 200,100 |
+| Non-successful persisted benchmark transactions | 0 |
+| Recorded benchmark failures | 0 |
+| Accounts with negative balances | 0 |
+| Total amount transferred | 200,100.00 |
+
+### Overall Transaction Status Verification
+
+```sql
+SELECT status, COUNT(*) AS total_transactions
+FROM bank_transaction
+WHERE idempotency_key LIKE 'BENCH-%'
+GROUP BY status;
+```
+
+Result: 200,100 transactions with SUCCESS status.
+
+### Individual Benchmark Run Verification
+
+```sql
+SELECT
+    SUBSTRING(idempotency_key, 7, 36) AS run_id,
+    COUNT(*) AS total_transactions,
+    SUM(CASE WHEN status = 'SUCCESS'
+        THEN 1 ELSE 0 END) AS successful,
+    SUM(CASE WHEN status <> 'SUCCESS'
+        THEN 1 ELSE 0 END) AS non_successful
+FROM bank_transaction
+WHERE idempotency_key LIKE 'BENCH-%'
+GROUP BY run_id;
+```
+
+The observed database results establish four full runs of 50,000 successful transactions each and one additional run of 100 successful transactions.
+
+### Failure Verification
+
+```sql
+SELECT failure_reason, COUNT(*) AS total_failures
+FROM failed_transaction
+WHERE idempotency_key LIKE 'BENCH-%'
+GROUP BY failure_reason;
+```
+
+Result: No rows returned.
+
+### Account Balance Verification
+
+```sql
+SELECT account_id, account_number, balance
+FROM account
+WHERE balance < 0;
+```
+
+Result: No rows returned.
+
+### Transfer Amount Verification
+
+```sql
+SELECT
+    SUBSTRING(idempotency_key, 7, 36) AS run_id,
+    COUNT(*) AS total_transfers,
+    SUM(amount) AS total_amount_transferred
+FROM bank_transaction
+WHERE idempotency_key LIKE 'BENCH-%'
+    AND transaction_type = 'TRANSFER'
+    AND status = 'SUCCESS'
+GROUP BY run_id;
+```
+
+Result: Each full benchmark run contained 50,000 successful transfers with a total transferred amount of 50,000.00. The additional small benchmark contained 100 successful transfers with a total transferred amount of 100.00.
+
+### Final Test Suite Verification
+
+| Metric | Result |
+|---|---:|
+| Total automated tests | 103 |
+| Passed | 103 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Build status | SUCCESS |
+
+### Verification Conclusion
+
+The post-benchmark database checks confirm successful persistence of all 200,100 benchmark transactions, no recorded benchmark failures, and no negative account balances at the time of verification.
+
+The automated test suite provides additional evidence of transaction atomicity, rollback, concurrency handling, and idempotency.
+
+These database checks do not independently establish historical balance conservation without pre-benchmark balance snapshots, nor do they independently associate each run ID with its worker configuration. Performance measurements remain specific to the tested environment and workload.
