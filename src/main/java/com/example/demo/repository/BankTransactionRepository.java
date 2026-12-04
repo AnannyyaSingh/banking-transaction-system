@@ -1,3 +1,4 @@
+
 package com.example.demo.repository;
 
 import com.example.demo.entity.BankTransaction;
@@ -41,4 +42,7 @@ public interface BankTransactionRepository
             """)
     List<BankTransaction> findTransactionsByAccountId(
             @Param("accountId") Long accountId);
+
+    // Dashboard statistics
+    long countByStatus(String status);
 }
