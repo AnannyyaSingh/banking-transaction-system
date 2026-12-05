@@ -1,0 +1,541 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Banking Transaction Processing System</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/app.js" defer></script>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <h2>Banking System</h2>
+                <p>Transaction Processing</p>
+            </div>
+
+            <nav class="navigation">
+                <button class="nav-link active"
+                        data-section="dashboard">
+                    Dashboard
+                </button>
+
+                <button class="nav-link"
+                        data-section="customers">
+                    Customers
+                </button>
+
+                <button class="nav-link"
+                        data-section="accounts">
+                    Accounts
+                </button>
+
+                <button class="nav-link"
+                        data-section="transactions">
+                    Transactions
+                </button>
+
+                <button class="nav-link"
+                        data-section="history">
+                    Transaction History
+                </button>
+
+                <button class="nav-link"
+                        data-section="failed">
+                    Failed Transactions
+                </button>
+
+                <button class="nav-link"
+                        data-section="audit">
+                    Audit History
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>Banking Transaction Processing System</p>
+                <small>Java | Spring Boot | MySQL</small>
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <h1 id="page-title">Dashboard</h1>
+                    <p>Banking Transaction Processing System</p>
+                </div>
+
+                <span id="system-status"
+                      class="system-status">
+                    Checking connection...
+                </span>
+            </header>
+
+            <div id="notification"
+                 role="status"
+                 aria-live="polite"
+                 hidden>
+            </div>
+
+            <!-- Dashboard -->
+            <section id="dashboard"
+                     class="page-section active">
+
+                <div class="section-header">
+                    <h2>System Overview</h2>
+
+                    <button id="refresh-dashboard"
+                            class="secondary-btn">
+                        Refresh
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <p>Total Customers</p>
+                        <h2 id="total-customers">--</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Total Accounts</p>
+                        <h2 id="total-accounts">--</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Active Accounts</p>
+                        <h2 id="active-accounts">--</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Total Balance</p>
+                        <h2 id="total-balance">--</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Total Transactions</p>
+                        <h2 id="total-transactions">--</h2>
+                    </div>
+
+                    <div class="stat-card success-card">
+                        <p>Successful Transactions</p>
+                        <h2 id="successful-transactions">--</h2>
+                    </div>
+
+                    <div class="stat-card failure-card">
+                        <p>Failed Transactions</p>
+                        <h2 id="failed-transactions">--</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Success Rate</p>
+                        <h2 id="success-rate">--</h2>
+                    </div>
+
+                </div>
+
+                <div class="panel">
+                    <h2>Transaction Status Overview</h2>
+
+                    <div class="status-grid">
+
+                        <div>
+                            <p>Pending</p>
+                            <strong id="pending-transactions">--</strong>
+                        </div>
+
+                        <div>
+                            <p>Rejected</p>
+                            <strong id="rejected-transactions">--</strong>
+                        </div>
+
+                        <div>
+                            <p>Inactive Accounts</p>
+                            <strong id="inactive-accounts">--</strong>
+                        </div>
+
+                        <div>
+                            <p>Blocked Accounts</p>
+                            <strong id="blocked-accounts">--</strong>
+                        </div>
+
+                    </div>
+                </div>
+
+            </section>
+
+           <!-- Customers -->
+<section id="customers"
+         class="page-section"
+         hidden>
+
+    <div class="panel">
+
+        <div class="section-header">
+            <h2>Customer Details</h2>
+
+            <button id="refresh-customers"
+                    class="secondary-btn">
+                Refresh
+            </button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+
+                <tbody id="customers-table">
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            Loading customers...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</section>
+            <!-- Accounts -->
+<section id="accounts"
+         class="page-section"
+         hidden>
+
+    <div class="panel">
+
+        <div class="section-header">
+            <h2>Account Details</h2>
+
+            <button id="refresh-accounts"
+                    class="secondary-btn">
+                Refresh
+            </button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Account ID</th>
+                        <th>Account Number</th>
+                        <th>Customer ID</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="accounts-table">
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            Loading accounts...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</section>
+            <!-- Transaction Operations -->
+            <section id="transactions"
+                     class="page-section"
+                     hidden>
+
+                <div class="transaction-grid">
+
+                    <!-- Deposit -->
+                    <div class="panel">
+
+                        <h2>Deposit Money</h2>
+
+                        <form id="deposit-form">
+
+                            <label for="deposit-account">
+                                Account ID
+                            </label>
+                            <input type="number"
+                                   id="deposit-account"
+                                   min="1"
+                                   required>
+
+                            <label for="deposit-amount">
+                                Amount (INR)
+                            </label>
+                            <input type="number"
+                                   id="deposit-amount"
+                                   min="0.01"
+                                   step="0.01"
+                                   required>
+
+                            <label for="deposit-description">
+                                Description
+                            </label>
+                            <input type="text"
+                                   id="deposit-description"
+                                   maxlength="255">
+
+                            <button type="submit"
+                                    class="primary-btn">
+                                Deposit
+                            </button>
+
+                        </form>
+                    </div>
+
+                    <!-- Withdrawal -->
+                    <div class="panel">
+
+                        <h2>Withdraw Money</h2>
+
+                        <form id="withdraw-form">
+
+                            <label for="withdraw-account">
+                                Account ID
+                            </label>
+                            <input type="number"
+                                   id="withdraw-account"
+                                   min="1"
+                                   required>
+
+                            <label for="withdraw-amount">
+                                Amount (INR)
+                            </label>
+                            <input type="number"
+                                   id="withdraw-amount"
+                                   min="0.01"
+                                   step="0.01"
+                                   required>
+
+                            <label for="withdraw-description">
+                                Description
+                            </label>
+                            <input type="text"
+                                   id="withdraw-description"
+                                   maxlength="255">
+
+                            <button type="submit"
+                                    class="primary-btn">
+                                Withdraw
+                            </button>
+
+                        </form>
+                    </div>
+
+                    <!-- Transfer -->
+                    <div class="panel">
+
+                        <h2>Transfer Funds</h2>
+
+                        <form id="transfer-form">
+
+                            <label for="source-account">
+                                Source Account ID
+                            </label>
+                            <input type="number"
+                                   id="source-account"
+                                   min="1"
+                                   required>
+
+                            <label for="destination-account">
+                                Destination Account ID
+                            </label>
+                            <input type="number"
+                                   id="destination-account"
+                                   min="1"
+                                   required>
+
+                            <label for="transfer-amount">
+                                Amount (INR)
+                            </label>
+                            <input type="number"
+                                   id="transfer-amount"
+                                   min="0.01"
+                                   step="0.01"
+                                   required>
+
+                            <label for="transfer-description">
+                                Description
+                            </label>
+                            <input type="text"
+                                   id="transfer-description"
+                                   maxlength="255">
+
+                            <button type="submit"
+                                    class="primary-btn">
+                                Transfer
+                            </button>
+
+                        </form>
+                    </div>
+
+                </div>
+
+                <div class="panel">
+                    <h2>Transaction Result</h2>
+                    <pre id="transaction-result">No transaction submitted yet.</pre>
+                </div>
+
+            </section>
+
+            <!-- Transaction History -->
+            <section id="history"
+                     class="page-section"
+                     hidden>
+
+                <div class="panel">
+
+                    <h2>Transaction History</h2>
+
+                    <form id="history-form"
+                          class="search-form">
+
+                        <label for="history-account">
+                            Account ID
+                        </label>
+
+                        <input type="number"
+                               id="history-account"
+                               min="1"
+                               required>
+
+                        <button type="submit"
+                                class="primary-btn">
+                            Search Transactions
+                        </button>
+
+                    </form>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Type</th>
+                                    <th>Source</th>
+                                    <th>Destination</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Created At</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="history-table"></tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Failed Transactions -->
+            <section id="failed"
+                     class="page-section"
+                     hidden>
+
+                <div class="panel">
+
+                    <h2>Failed Transactions</h2>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Failed ID</th>
+                                    <th>Transaction ID</th>
+                                    <th>Failure Reason</th>
+                                    <th>Description</th>
+                                    <th>Failed At</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="failed-table"></tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Audit History -->
+            <section id="audit"
+                     class="page-section"
+                     hidden>
+
+                <div class="panel">
+
+                    <h2>Transaction Audit History</h2>
+
+                    <form id="audit-form"
+                          class="search-form">
+
+                        <label for="audit-transaction">
+                            Transaction ID
+                        </label>
+
+                        <input type="number"
+                               id="audit-transaction"
+                               min="1"
+                               required>
+
+                        <button type="submit"
+                                class="primary-btn">
+                            Search Audit History
+                        </button>
+
+                    </form>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Audit ID</th>
+                                    <th>Event Type</th>
+                                    <th>Previous Status</th>
+                                    <th>New Status</th>
+                                    <th>Message</th>
+                                    <th>Created At</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="audit-table"></tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <footer class="main-footer">
+                Banking Transaction Processing System |
+                Internship Project
+            </footer>
+
+        </main>
+
+    </div>
+
+</body>
+</html>
